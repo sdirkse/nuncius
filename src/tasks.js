@@ -912,6 +912,7 @@ async function runTask(id, { echoStderr }, ctx) {
       (err) => ({ ok: false, error: String(err), rawStdout: '', exitCode: 1, usage: null, limits: null }),
     );
     clearTimeout(progressTimer); // the final write below carries the last progress
+    if (res.warning) warnings.push(res.warning);
     // As a task account: stop everything it started (however it detached), then hand back what it
     // wrote (it may have made files unreadable to the user) before nuncius reads or commits any of it.
     if (account) {

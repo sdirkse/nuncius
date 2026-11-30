@@ -24,6 +24,28 @@ export function parseCursorJson(stdout) {
   return failure;
 }
 
+// The answer of a run that ended cleanly without its result object: Cursor sometimes exits 0 right
+// after its final assistant message. Only when that message is the last thing it printed, so a run
+// that broke off between steps is not mistaken for a finished one.
+export function lastAssistantText(stdout) {
+  const lines = stdout.trim().split('\n');
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].startsWith('{')) continue;
+    let o;
+    try {
+      o = JSON.parse(lines[i]);
+    } catch {
+      continue; // not JSON
+    }
+    if (o?.type !== 'assistant' || !Array.isArray(o.message?.content)) return null;
+    const text = o.message.content.filter((c) => c?.type === 'text' && typeof c.text === 'string').map((c) => c.text).join('');
+    return text.trim() ? text : null;
+  }
+  return null;
+}
+
+export const NO_RESULT_WARNING = 'Cursor exited without its final result event; the answer is its last message, and its token usage is unknown.';
+
 export async function runCursor({ bin, prompt, extraArgs, cwd, env, timeoutMs, echoStderr, wrap, onSpawn, onLine }) {
   // In print mode Cursor only proposes edits unless --force is given. The nuncius adds it itself
   // (callers cannot) because the outer sandbox (wrap) confines writes to the worktree.
@@ -38,14 +60,17 @@ export async function runCursor({ bin, prompt, extraArgs, cwd, env, timeoutMs, e
   const cmd = wrap ? wrap(bin, args) : { bin, args };
   const res = await run(cmd.bin, cmd.args, { cwd, env: cmd.env ?? env, input: cmd.input, timeoutMs, echoStderr, onSpawn, onLine });
   const obj = parseCursorJson(res.stdout);
-  const ok = res.code === 0 && obj?.type === 'result' && !obj.is_error;
+  // Exit 0, no result and no error, but a final answer: finished, with a warning.
+  const answer = res.code === 0 && !res.timedOut && !obj ? lastAssistantText(res.stdout) : null;
+  const ok = res.code === 0 && ((obj?.type === 'result' && !obj.is_error) || answer !== null);
   return {
     exitCode: res.code,
     timedOut: res.timedOut,
     ok,
-    error: ok ? null : cursorError(obj) || lastLine(res.stderr) || `exit code ${res.code}`,
+    error: ok ? null : cursorError(obj) || lastLine(res.stderr) || (res.code === 0 ? 'Cursor exited without a result or an answer' : `exit code ${res.code}`),
+    ...(answer !== null ? { warning: NO_RESULT_WARNING } : {}),
     sessionId: obj?.session_id ?? null,
-    output: obj?.type === 'result' ? (obj.result ?? '') : '',
+    output: obj?.type === 'result' ? (obj.result ?? '') : (answer ?? ''),
     rawStdout: res.stdout,
     usage: cursorUsage(obj),
     limits: null,

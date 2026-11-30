@@ -36,6 +36,13 @@ for (const [, rel] of prompt.matchAll(/(?<!SHELL)WRITE:(\S+)/g)) event({ type: '
 // "SLEEP:<ms>" anywhere in the prompt makes the fake take that long, to exercise queueing and timeouts.
 const sleepMs = Number(/SLEEP:(\d+)/.exec(prompt)?.[1] ?? 0);
 if (sleepMs) await new Promise((r) => setTimeout(r, sleepMs));
+// NORESULT: exit 0 after the final answer, without the result event (seen with real Cursor runs).
+// NORESULT_MIDWAY: the same, but a step follows the last message, so the run broke off.
+if (prompt.includes('NORESULT')) {
+  event({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: `Answer without result: ${prompt}` }] } });
+  if (prompt.includes('NORESULT_MIDWAY')) event({ type: 'tool_call', subtype: 'started', call_id: 't2', tool_call: { shellToolCall: { args: { command: 'ls' } } } });
+  process.exit(0);
+}
 if (prompt.includes('FAIL')) {
   console.error('fake cursor: not logged in');
   process.exit(1);

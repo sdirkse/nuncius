@@ -66,6 +66,22 @@ test('--force overrides the budget from a terminal', { skip: underAgent() && 'th
   assert.deepEqual(log().map((r) => [r.ok, !!r.refused]), [[true, false]]);
 });
 
+test('a Cursor run that exits 0 after its answer but without a result keeps the answer, with a warning', () => {
+  const r = aiRun(['cursor', 'NORESULT research']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, 'Answer without result: NORESULT research\n');
+  assert.match(r.stderr, /WARNING: Cursor exited without its final result event/);
+  const [rec] = log();
+  assert.equal(rec.ok, true);
+  assert.equal(rec.usage.totalTokens, null, 'unknown, not zero');
+
+  // A step after the last message: the run broke off, so it fails, with a reason instead of "exit code 0".
+  const broken = aiRun(['cursor', 'NORESULT_MIDWAY research']);
+  assert.notEqual(broken.status, 0);
+  assert.equal(log()[1].ok, false);
+  assert.equal(log()[1].error, 'Cursor exited without a result or an answer');
+});
+
 test('cursor run logs duration and enforces runs per day', () => {
   const r = aiRun(['cursor', '--project', 'site', 'refactor']);
   assert.equal(r.status, 0, r.stderr);
