@@ -893,6 +893,7 @@ async function runTask(id, { echoStderr }, ctx) {
       bin,
       prompt: withPreamble(task),
       extraArgs: task.args,
+      replyOnly: !!task.replyOnly,
       cwd: task.worktree.runCwd,
       env,
       timeoutMs: taskTimeoutSeconds(config) * 1000,

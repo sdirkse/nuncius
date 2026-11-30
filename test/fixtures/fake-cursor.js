@@ -38,9 +38,14 @@ const sleepMs = Number(/SLEEP:(\d+)/.exec(prompt)?.[1] ?? 0);
 if (sleepMs) await new Promise((r) => setTimeout(r, sleepMs));
 // NORESULT: exit 0 after the final answer, without the result event (seen with real Cursor runs).
 // NORESULT_MIDWAY: the same, but a step follows the last message, so the run broke off.
+// STDERR_REASON: Cursor also says why on stderr.
 if (prompt.includes('NORESULT')) {
   event({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: `Answer without result: ${prompt}` }] } });
   if (prompt.includes('NORESULT_MIDWAY')) event({ type: 'tool_call', subtype: 'started', call_id: 't2', tool_call: { shellToolCall: { args: { command: 'ls' } } } });
+  if (prompt.includes('STDERR_REASON')) console.error('fake cursor: connection reset');
+  // Writes to a pipe are asynchronous on macOS: process.exit right away can drop them.
+  await new Promise((r) => process.stdout.write('', r));
+  await new Promise((r) => process.stderr.write('', r));
   process.exit(0);
 }
 if (prompt.includes('FAIL')) {

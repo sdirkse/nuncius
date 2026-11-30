@@ -6,7 +6,8 @@ import { num, tokens } from '../num.js';
 // object that plain json prints alone:
 // { type, subtype, is_error, duration_ms, duration_api_ms, result, session_id, request_id,
 //   usage: { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens } } (usage since 2026-10).
-// No result object (the run broke off): the last object that reports an error, so its reason still reaches the caller.
+// No result object: the last object that reports an error, so its reason still reaches the caller;
+// null when there is none (a run that broke off, or one that exited 0 after its answer: lastAssistantText).
 export function parseCursorJson(stdout) {
   const lines = stdout.trim().split('\n');
   let failure = null;
@@ -26,7 +27,8 @@ export function parseCursorJson(stdout) {
 
 // The answer of a run that ended cleanly without its result object: Cursor sometimes exits 0 right
 // after its final assistant message. Only when that message is the last thing it printed, so a run
-// that broke off between steps is not mistaken for a finished one.
+// that broke off between steps is not mistaken for a finished one; a cut-off last event counts as
+// something after it.
 export function lastAssistantText(stdout) {
   const lines = stdout.trim().split('\n');
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -35,7 +37,7 @@ export function lastAssistantText(stdout) {
     try {
       o = JSON.parse(lines[i]);
     } catch {
-      continue; // not JSON
+      return null; // a cut-off event: something followed the last complete one
     }
     if (o?.type !== 'assistant' || !Array.isArray(o.message?.content)) return null;
     const text = o.message.content.filter((c) => c?.type === 'text' && typeof c.text === 'string').map((c) => c.text).join('');
@@ -44,9 +46,10 @@ export function lastAssistantText(stdout) {
   return null;
 }
 
-export const NO_RESULT_WARNING = 'Cursor exited without its final result event; the answer is its last message, and its token usage is unknown.';
+export const NO_RESULT_WARNING = 'Cursor exited without its final result event; the answer is its last message, which may be incomplete, and its token usage is unknown.';
+export const NO_RESULT_ERROR = 'Cursor exited without its final result event; its last message is in the output and its work is kept for inspection, not committed.';
 
-export async function runCursor({ bin, prompt, extraArgs, cwd, env, timeoutMs, echoStderr, wrap, onSpawn, onLine }) {
+export async function runCursor({ bin, prompt, extraArgs, cwd, env, timeoutMs, echoStderr, wrap, onSpawn, onLine, replyOnly = false }) {
   // In print mode Cursor only proposes edits unless --force is given. The nuncius adds it itself
   // (callers cannot) because the outer sandbox (wrap) confines writes to the worktree.
   // Network for Cursor and its commands goes through the nuncius's egress proxy.
@@ -60,15 +63,21 @@ export async function runCursor({ bin, prompt, extraArgs, cwd, env, timeoutMs, e
   const cmd = wrap ? wrap(bin, args) : { bin, args };
   const res = await run(cmd.bin, cmd.args, { cwd, env: cmd.env ?? env, input: cmd.input, timeoutMs, echoStderr, onSpawn, onLine });
   const obj = parseCursorJson(res.stdout);
-  // Exit 0, no result and no error, but a final answer: finished, with a warning.
-  const answer = res.code === 0 && !res.timedOut && !obj ? lastAssistantText(res.stdout) : null;
-  const ok = res.code === 0 && ((obj?.type === 'result' && !obj.is_error) || answer !== null);
+  // Exit 0, no result and no error, but a final answer. Output cut off at the capture limit lost its
+  // end, so its last message can be from the middle of the run: no answer then.
+  const answer = res.code === 0 && !res.timedOut && !res.truncated && !obj ? lastAssistantText(res.stdout) : null;
+  // The last message may still be an in-between one whose later events were lost. A reply-only task
+  // finishes with it and a warning (its answer is the whole result); a task that edits files is not
+  // committed on that guess: it fails, with the message as its output and the worktree kept.
+  const answered = answer !== null && replyOnly;
+  const ok = res.code === 0 && ((obj?.type === 'result' && !obj.is_error) || answered);
   return {
     exitCode: res.code,
     timedOut: res.timedOut,
     ok,
-    error: ok ? null : cursorError(obj) || lastLine(res.stderr) || (res.code === 0 ? 'Cursor exited without a result or an answer' : `exit code ${res.code}`),
-    ...(answer !== null ? { warning: NO_RESULT_WARNING } : {}),
+    // Whatever Cursor wrote to stderr is the likeliest reason it stopped early: kept with the fixed text.
+    error: ok ? null : answer !== null ? withReason(NO_RESULT_ERROR, lastLine(res.stderr)) : cursorError(obj) || lastLine(res.stderr) || (res.code === 0 ? 'Cursor exited without a result or an answer' : `exit code ${res.code}`),
+    ...(answered ? { warning: NO_RESULT_WARNING } : {}),
     sessionId: obj?.session_id ?? null,
     output: obj?.type === 'result' ? (obj.result ?? '') : (answer ?? ''),
     rawStdout: res.stdout,
@@ -83,6 +92,10 @@ function cursorError(obj) {
   const why = obj.type === 'result' ? (obj.is_error ? obj.result : null) : (obj.message ?? obj.error ?? obj.result);
   if (why == null || why === '') return '';
   return (typeof why === 'string' ? why : JSON.stringify(why)).slice(0, 300);
+}
+
+function withReason(message, reason) {
+  return reason ? `${message} Cursor said: ${reason}` : message;
 }
 
 function lastLine(s) {

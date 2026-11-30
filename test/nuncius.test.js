@@ -66,8 +66,8 @@ test('--force overrides the budget from a terminal', { skip: underAgent() && 'th
   assert.deepEqual(log().map((r) => [r.ok, !!r.refused]), [[true, false]]);
 });
 
-test('a Cursor run that exits 0 after its answer but without a result keeps the answer, with a warning', () => {
-  const r = aiRun(['cursor', 'NORESULT research']);
+test('a Cursor run that exits 0 after its answer but without a result: a reply-only task keeps the answer, an edit task is not committed', () => {
+  const r = aiRun(['cursor', '--reply-only', 'NORESULT research']);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, 'Answer without result: NORESULT research\n');
   assert.match(r.stderr, /WARNING: Cursor exited without its final result event/);
@@ -75,11 +75,22 @@ test('a Cursor run that exits 0 after its answer but without a result keeps the 
   assert.equal(rec.ok, true);
   assert.equal(rec.usage.totalTokens, null, 'unknown, not zero');
 
-  // A step after the last message: the run broke off, so it fails, with a reason instead of "exit code 0".
-  const broken = aiRun(['cursor', 'NORESULT_MIDWAY research']);
-  assert.notEqual(broken.status, 0);
+  // The last message may be an in-between one: work is not committed on that guess, but nothing is lost.
+  const edit = aiRun(['cursor', 'NORESULT STDERR_REASON WRITE:notes.md']);
+  assert.notEqual(edit.status, 0);
+  assert.equal(edit.stdout, 'Answer without result: NORESULT STDERR_REASON WRITE:notes.md\n', 'the message is still the output');
+  assert.match(edit.stderr, /its work is kept for inspection, not committed\. Cursor said: fake cursor: connection reset/);
+  assert.match(edit.stderr, /worktree kept at/);
   assert.equal(log()[1].ok, false);
-  assert.equal(log()[1].error, 'Cursor exited without a result or an answer');
+  assert.match(log()[1].error, /Cursor said: fake cursor: connection reset$/, 'the log keeps the reason too');
+});
+
+test('a Cursor run that exits 0 with a step after its last message failed, with a reason', () => {
+  // A step after the last message: the run broke off, so it fails, with a reason instead of "exit code 0".
+  const broken = aiRun(['cursor', '--reply-only', 'NORESULT_MIDWAY research']);
+  assert.notEqual(broken.status, 0);
+  assert.equal(log()[0].ok, false);
+  assert.equal(log()[0].error, 'Cursor exited without a result or an answer');
 });
 
 test('cursor run logs duration and enforces runs per day', () => {
