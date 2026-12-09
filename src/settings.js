@@ -6,7 +6,7 @@ import { DEFAULT_CONFIG, configPath, dataDir, loadConfig, upgradeLegacy } from '
 // writes. Keys are the dotted paths of config.json, so the file, the CLI and the README use one name.
 
 const TOOLS = ['codex', 'claude', 'cursor'];
-const NAMES = { codex: 'Codex', claude: 'Claude', cursor: 'Cursor' };
+const NAMES = { codex: 'Codex', claude: 'Claude', cursor: 'Cursor (Grok Build)' };
 
 // Value types. parse(text, spec) turns command-line text into the stored value or throws with a reason.
 // `values` says what may be entered, including what 0 and none mean where they mean something; it is

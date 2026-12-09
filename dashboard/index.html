@@ -227,7 +227,7 @@
 </dialog>
 
 <script>
-const TOOLS = { codex: 'Codex', cursor: 'Cursor', claude: 'Claude' };
+const TOOLS = { codex: 'Codex', cursor: 'Cursor (Grok Build)', claude: 'Claude' };
 const ALL_TOOLS = ['codex', 'claude', 'cursor'];
 // The tools this user has (installed and enabled), plus any that still has usage in the period.
 let TOOL_KEYS = ALL_TOOLS;
@@ -317,10 +317,10 @@ function cursorLimitTile(s) {
   const caps = dailyCaps(s, 'cursor');
   const top = caps[0];
   return tile({
-    label: 'Cursor daily limits', tool: 'cursor', max: top ? 100 : null, pct: top ? (top.used / top.cap) * 100 : null,
+    label: 'Cursor (Grok Build) daily limits', tool: 'cursor', max: top ? 100 : null, pct: top ? (top.used / top.cap) * 100 : null,
     value: top ? `${top.fmt(top.used)}<small> of ${top.fmt(top.cap)} today</small>` : '–',
-    note: 'Cursor does not share its subscription usage, so nuncius applies its own limits',
-    hint: caps.length ? `Each day, at most: ${caps.map((c) => c.fmt(c.cap)).join(' · ')} (all Cursor tasks together)` : 'No daily limits set',
+    note: 'Cursor (Grok Build) does not share its subscription usage, so nuncius applies its own limits',
+    hint: caps.length ? `Each day, at most: ${caps.map((c) => c.fmt(c.cap)).join(' · ')} (all Cursor (Grok Build) tasks together)` : 'No daily limits set',
   });
 }
 

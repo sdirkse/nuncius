@@ -60,7 +60,7 @@ export async function runSetup({ ask, say, sh = defaultSh, home = os.homedir() }
     if (on) use.push(t.name);
   }
   if (!use.length) {
-    say('\nNo tool to delegate to yet. Install Codex, Cursor or Claude, log in, and run nuncius setup again.');
+    say('\nNo tool to delegate to yet. Install Codex, Cursor (Grok Build) or Claude, log in, and run nuncius setup again.');
     return done;
   }
 

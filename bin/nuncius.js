@@ -9,7 +9,7 @@ import { displayName } from '../src/worktree.js';
 import { statuslineInstalled } from '../src/statusline.js';
 import { claudeLimitsHint, readBridgeSeen } from '../src/claude-limits.js';
 
-const HELP = `nuncius — hand tasks to Codex, Cursor or Claude on your own subscriptions, isolated and budgeted
+const HELP = `nuncius — hand tasks to Codex, Cursor (Grok Build) or Claude on your own subscriptions, isolated and budgeted
 
 Usage:
   nuncius codex  [options] "<prompt>" [-- --model <id> | -c model_reasoning_effort=<v>]
@@ -20,7 +20,7 @@ Usage:
   nuncius cleanup [--days <n>] [--dry-run]   remove applied or old task worktrees
   nuncius close <id> [--keep]     done with a task: remove its worktree (its branch keeps the work), or keep it
   nuncius claude [options] "<prompt>" [-- --model <alias|id> | --max-turns <n>]
-  nuncius mcp                     MCP server over stdio (for Claude Code, Cursor)
+  nuncius mcp                     MCP server over stdio (for Claude Code, Cursor (Grok Build))
   nuncius install-statusline      record Claude's 5h/weekly limits via your Claude Code statusline
   nuncius uninstall-statusline    restore your previous statusline
   nuncius setup                   first-time setup: finds your tools, sets budgets, connects Claude Code/Codex/Cursor
@@ -198,7 +198,7 @@ async function status(opts) {
         if (l[k]) console.log(`  ${label.padEnd(7)} ${String(Math.round(l[k].usedPercent)).padStart(5)}%   resets ${l[k].resetsAt ?? '?'}`);
   }
   const t = s.today;
-  const NAMES = { codex: 'Codex', claude: 'Claude', cursor: 'Cursor' };
+  const NAMES = { codex: 'Codex', claude: 'Claude', cursor: 'Cursor (Grok Build)' };
   const tools = Object.keys(NAMES).filter(shows);
   if (tools.length) console.log(`\nToday: ${tools.map((k) => `${NAMES[k]} ${t[`${k}Runs`]} runs (${fmt(t[`${k}Tokens`])} tokens)`).join(' · ')}`);
   console.log('\nLast 7 days per project:');

@@ -13,7 +13,7 @@ export const VERIFIED = {
   cursor: { min: '2026.10.16', max: '2026.10.16' },
   claude: { min: '2.1.299', max: '2.1.299' },
 };
-const NAMES = { codex: 'Codex', cursor: 'Cursor', claude: 'Claude Code' };
+const NAMES = { codex: 'Codex', cursor: 'Cursor (Grok Build)', claude: 'Claude Code' };
 
 // The first dotted number in `--version` output: "codex-cli 0.163.0", "2026.10.16-e3cb207",
 // "2.1.299 (Claude Code)".

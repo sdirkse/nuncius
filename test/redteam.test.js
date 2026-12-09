@@ -207,7 +207,7 @@ test('a second checkout of the same repository is the same project (and budget)'
   assert.equal(nuncius(['cursor', 'x']).status, 0);
   const r = nuncius(['cursor', 'x'], { cwd: other });
   assert.equal(r.status, 3, r.stderr);
-  assert.match(r.stderr, /Project repo: Cursor runs today 1 >= cap 1/);
+  assert.match(r.stderr, /Project repo: Cursor \(Grok Build\) runs today 1 >= cap 1/);
 });
 
 test('the queue has a size limit, and a prompt has a size limit', async () => {
@@ -821,7 +821,7 @@ test('an untested CLI version: doctor warns, and later runs carry a note, but no
   // Doctor read the version, so every later run of that binary notes it, and still runs.
   const after = nuncius(['cursor', 'x']);
   assert.equal(after.status, 0, after.stderr);
-  assert.match(after.stderr, /\[nuncius\] note: Cursor 2099\.1\.1 is newer than the versions nuncius was verified with/);
+  assert.match(after.stderr, /\[nuncius\] note: Cursor \(Grok Build\) 2099\.1\.1 is newer than the versions nuncius was verified with/);
 });
 
 // --- git inside tasks ---
