@@ -25,5 +25,5 @@ test('versionCheck: verified range is quiet, anything else gets a note', () => {
   }
   assert.match(versionCheck('codex', '0.170.0').note, /Codex 0\.170\.0 is newer than the versions nuncius was verified with \(0\.163\.0\)/);
   assert.match(versionCheck('claude', '2.0.1').note, /older than the versions nuncius was verified with/);
-  assert.match(versionCheck('cursor', null).note, /could not read the Cursor version/);
+  assert.match(versionCheck('cursor', null).note, /could not read the Cursor \(Grok Build\) version/);
 });

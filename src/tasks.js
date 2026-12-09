@@ -421,9 +421,10 @@ function ancestorCommands(pid = process.pid) {
   return out;
 }
 
-// True when an agent CLI (Claude Code, Codex, Cursor's agent) is among our ancestors, or Claude Code's
-// marker is set: then a person is not typing this command. Fails closed when ps cannot be read.
-const AGENT_CLI = /^(claude|codex|cursor-agent)$/;
+// True when an agent CLI (Claude Code, Codex, Cursor's agent, Grok Build's `grok` / `agent-host`) is
+// among our ancestors, or Claude Code's marker is set: then a person is not typing this command. Fails
+// closed when ps cannot be read.
+const AGENT_CLI = /^(claude|codex|cursor-agent|agent|grok|gork|agent-host(-[\w.-]+)?)$/;
 export function underAgent(env = process.env, ancestors = ancestorCommands()) {
   if (env.CLAUDECODE) return true;
   if (ancestors === null) return true;

@@ -24,7 +24,7 @@ const TOOLS = [
   {
     name: 'list_targets',
     description:
-      'List the AI tools you can delegate work to on the user\'s own subscriptions: only those installed and enabled here (Codex, Cursor and/or Claude), with their models, capabilities, aliases, current budget status and queue. Call this before run_task to pick a target.',
+      'List the AI tools you can delegate work to on the user\'s own subscriptions: only those installed and enabled here (Codex, Cursor (Grok Build) and/or Claude), with their models, capabilities, aliases, current budget status and queue. Call this before run_task to pick a target.',
     inputSchema: {
       type: 'object',
       properties: {
