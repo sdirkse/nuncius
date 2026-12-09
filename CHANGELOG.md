@@ -4,6 +4,25 @@ All notable changes to nuncius are listed here, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
+### Changed
+
+- **Cursor is now shown as "Cursor (Grok Build)".** Cursor is called Grok Build since 30 November 2026. The target id stays `cursor`, so `nuncius cursor`, `budgets.cursor.*` and your logs are unchanged.
+- **A `cursor-agent` switched to Grok Build's own CLI is no longer offered.** `cursor-agent update --channel grok` replaces it with a CLI nuncius doesn't support yet. Nuncius now notices this, and task runs, `list_targets`, `doctor` and the dashboard say why and how to switch back (`cursor-agent update --channel cursor`).
+- The optional hook also stops agents from running Grok Build's `grok` directly.
+
+### Security
+
+- Tasks can't change Grok Build's settings in `~/.grok` (or `GROK_HOME`) and can't read its login files. Changes to `.grok/` in a worktree are flagged for review.
+
+### Fixed
+
+- **Cursor tasks failed when Cursor exited without its final result.** Cursor sometimes stops right after its answer without its last event, and nuncius then failed the task with "exit code 0" and lost the answer.
+  - A reply-only task now keeps the answer, with a warning that it may be incomplete and that its token usage is unknown.
+  - A task that edits files fails with the answer as its output and its worktree kept, instead of committing on a guess.
+  - The error now includes Cursor's own reason when it gave one.
+
 ## [0.4.1] - 2026-11-18
 
 ### Fixed
@@ -78,7 +97,8 @@ All notable changes to nuncius are listed here, newest first. The format follows
 
 First public version: an MCP server and CLI that hand coding tasks to Codex, Cursor and Claude on your own subscriptions, each task sandboxed in its own git worktree, with usage logging, budgets and a dashboard.
 
-[Unreleased]: https://github.com/sdirkse/nuncius/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/sdirkse/nuncius/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/sdirkse/nuncius/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/sdirkse/nuncius/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/sdirkse/nuncius/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/sdirkse/nuncius/compare/v0.2.2...v0.3.0
