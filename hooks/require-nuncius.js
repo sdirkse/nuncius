@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Claude Code PreToolUse hook (matcher: Bash). Blocks direct Codex / Cursor / headless Claude runs so every
+// Claude Code PreToolUse hook (matcher: Bash). Blocks direct Codex / Cursor / Grok Build / headless Claude runs so every
 // delegated task goes through `nuncius`, which logs usage and enforces budgets.
 // Housekeeping commands (login, status, --version, ...) stay allowed.
 import fs from 'node:fs';
@@ -14,6 +14,13 @@ const TOOLS = {
 };
 // Cursor's installer also links the same CLI as `agent`.
 TOOLS.agent = TOOLS['cursor-agent'];
+// Grok Build (Cursor's new name since 2026-11-30) has its own CLI, `grok` (also linked as `gork`, and
+// as `agent` / `cursor-agent` once switched). nuncius cannot run it yet, so there is nothing to send it to.
+TOOLS.grok = {
+  allow: new Set(['login', 'logout', 'whoami', 'about', 'version', '--version', '-V', '-v', '--help', '-h', 'help', 'models', 'update', 'upgrade', 'inspect', 'ls']),
+  reason: 'Direct Grok Build runs are not logged, and nuncius cannot run Grok Build yet. Delegate through nuncius instead (`nuncius codex|cursor|claude "<prompt>"`), or ask the user.',
+};
+TOOLS.gork = TOOLS.grok;
 
 // Shell words that start a command after them (`if codex ...`, `! codex ...`, `do codex ...`).
 const KEYWORDS = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', 'time', 'coproc']);
@@ -29,7 +36,7 @@ function toolIn(word) {
   for (const cand of [word, word.slice(word.lastIndexOf('=') + 1), word.replace(/^-S/, '')]) {
     let name = path.basename(clean(cand));
     if (name === '@openai/codex') name = 'codex';
-    if (Object.hasOwn(TOOLS, name)) return name === 'agent' ? 'cursor-agent' : name;
+    if (Object.hasOwn(TOOLS, name)) return name === 'agent' ? 'cursor-agent' : name === 'gork' ? 'grok' : name;
   }
   return null;
 }
@@ -38,10 +45,11 @@ function hit(words, i) {
   const name = toolIn(words[i]);
   if (!name) return null;
   const tool = TOOLS[name];
-  if (tool.directIf) return tool.directIf(words.slice(i + 1)) ? { tool: name, use: tool.use } : null;
+  const found = { tool: name, use: tool.use, ...(tool.reason ? { reason: tool.reason } : {}) };
+  if (tool.directIf) return tool.directIf(words.slice(i + 1)) ? found : null;
   const sub = words[i + 1];
   if (sub && tool.allow.has(sub)) return null;
-  return { tool: name, use: tool.use };
+  return found;
 }
 
 // `nuncius ... --force` overrides budgets. The CLI only honours it on a terminal, but an agent can make

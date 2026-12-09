@@ -103,7 +103,7 @@ test('cursor run logs duration and enforces runs per day', () => {
   assert.equal(aiRun(['cursor', 'again']).status, 0);
   const third = aiRun(['cursor', 'third']);
   assert.equal(third.status, 3);
-  assert.match(third.stderr, /Cursor runs today 2 >= daily cap 2/);
+  assert.match(third.stderr, /Cursor \(Grok Build\) runs today 2 >= daily cap 2/);
 });
 
 test('failures are logged with the error', () => {

@@ -1,6 +1,6 @@
 # Nuncius
 
-Let AI coding agents hand work to each other across your own subscriptions. Claude Code can use Codex or Cursor, and Cursor can use Codex or Claude. Each task runs in its own git worktree and sandbox, with usage logged per project and agent, budgets enforced, and a local dashboard.
+Let AI coding agents hand work to each other across your own subscriptions. Claude Code can use Codex or Cursor (now called Grok Build), and Cursor can use Codex or Claude. Each task runs in its own git worktree and sandbox, with usage logged per project and agent, budgets enforced, and a local dashboard.
 
 Not affiliated with Anthropic, OpenAI or Anysphere.
 
@@ -21,8 +21,10 @@ The command, the package, the MCP server and the data folder are all called `nun
 | Target | CLI | Log in once |
 |---|---|---|
 | Codex | `codex` | `codex login` |
-| Cursor | `cursor-agent` | `cursor-agent login` |
+| Cursor (Grok Build) | `cursor-agent` | `cursor-agent login` |
 | Claude | `claude` | run `claude` and `/login` |
+
+Cursor is called Grok Build since 30 November 2026. Nuncius runs Cursor's own CLI, `cursor-agent`, which still works under the new name. `cursor-agent update --channel grok` replaces it with Grok Build's own CLI (`grok`), which Nuncius does not support yet: Nuncius then stops offering Cursor tasks and says why, until you switch back with `cursor-agent update --channel cursor`. Agents that run `grok` directly are stopped by the optional [hook](#teach-your-agents) like the other CLIs.
 
 ```bash
 npm install -g nuncius  # puts `nuncius` on PATH
@@ -83,7 +85,7 @@ What you can give Claude, from always-on to opt-in:
    pass `reply_only: true` and ask for the answer in the reply, not in a file.
    ```
 
-**Optional safety net (Claude Code):** `nuncius install-hook` covers one case: Claude starting another agent CLI itself in Bash (`codex exec`, `cursor-agent -p` / `agent -p`, `claude -p`). The hook then tells Claude to use Nuncius instead, so that run is logged, budgeted and sandboxed too. It also refuses `nuncius ... --force` and the commands that change Nuncius's settings (`nuncius config set`, `nuncius setup`, …), so budgets stay your call. Everything else Claude runs in Bash (tests, git, builds) and housekeeping like `codex login` or `--version` pass as normal, and Claude's own work is not affected. Without the hook, Claude can still start those CLIs directly, only unlogged and unsandboxed.
+**Optional safety net (Claude Code):** `nuncius install-hook` covers one case: Claude starting another agent CLI itself in Bash (`codex exec`, `cursor-agent -p` / `agent -p`, Grok Build's `grok`, `claude -p`). The hook then tells Claude to use Nuncius instead, so that run is logged, budgeted and sandboxed too. It also refuses `nuncius ... --force` and the commands that change Nuncius's settings (`nuncius config set`, `nuncius setup`, …), so budgets stay your call. Everything else Claude runs in Bash (tests, git, builds) and housekeeping like `codex login` or `--version` pass as normal, and Claude's own work is not affected. Without the hook, Claude can still start those CLIs directly, only unlogged and unsandboxed.
 
 The hook goes in `~/.claude/settings.json` next to your other hooks; `nuncius uninstall-hook` removes only this one. It looks at what a command runs, not at text that merely mentions it: searching the docs, a commit message, or writing a file with `cat > file <<EOF` or `tee file <<EOF` as a command on its own pass. It recognises the common ways of running them (chained with `&&` or `;`, inside `bash -c`, `$(…)`, backticks, a heredoc fed to a shell or piped on, and wrappers like `sudo`, `env` or `script`). Code an interpreter runs (`node -e`, `python3 -c`, `python3 - <<EOF`, a Nuncius script after `node` flags) is checked word by word, because it can start Nuncius in ways no text check can follow. It doesn't catch every possible form, so it is a guardrail rather than a security boundary (see [Limitations](#limitations)). Nuncius itself also refuses these commands from an agent, whatever the hook saw.
 

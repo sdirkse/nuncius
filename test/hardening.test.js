@@ -564,15 +564,15 @@ test('every tool has the same daily caps, across all projects and per project', 
   // Global: runs for Codex (new), minutes for Claude (new), tokens for Cursor.
   assert.match(check('codex', { codex: { ...none, maxRunsPerDay: 1 } }).join(), /Codex runs today 1 >= daily cap 1/);
   assert.match(check('claude', { claude: { ...none, maxAgentMinutesPerDay: 2 } }).join(), /Claude agent time today 2 min >= daily cap 2 min/);
-  assert.match(check('cursor', { cursor: { ...none, maxTokensPerDay: 1000 } }).join(), /Cursor tokens today 1299 >= daily cap 1000/);
+  assert.match(check('cursor', { cursor: { ...none, maxTokensPerDay: 1000 } }).join(), /Cursor \(Grok Build\) tokens today 1299 >= daily cap 1000/);
 
   // Per project, every kind for every tool, counting only that project: the same shape as the global caps.
   for (const [tool, key, cap, re] of [
     ['codex', 'maxTokensPerDay', 100, /Project p: Codex tokens today 100 >= cap 100/],
     ['codex', 'maxAgentMinutesPerDay', 1, /Project p: Codex agent time today 1 min >= cap 1 min/],
     ['claude', 'maxRunsPerDay', 1, /Project p: Claude runs today 1 >= cap 1/],
-    ['cursor', 'maxTokensPerDay', 300, /Project p: Cursor tokens today 300 >= cap 300/],
-    ['cursor', 'maxAgentMinutesPerDay', 3, /Project p: Cursor agent time today 3 min >= cap 3 min/],
+    ['cursor', 'maxTokensPerDay', 300, /Project p: Cursor \(Grok Build\) tokens today 300 >= cap 300/],
+    ['cursor', 'maxAgentMinutesPerDay', 3, /Project p: Cursor \(Grok Build\) agent time today 3 min >= cap 3 min/],
   ]) assert.match(check(tool, { projects: { p: { [tool]: { [key]: cap } } } }).join(), re, `${tool}.${key}`);
   assert.deepEqual(check('cursor', { projects: { p: { cursor: { maxTokensPerDay: 301 } } } }), [], 'project q does not count for p');
 
@@ -734,7 +734,7 @@ test('a 0 that would block everything is refused with what was probably meant; m
   fs.writeFileSync(path.join(env.NUNCIUS_HOME, 'config.json'), '{}\n');
   const S = await import('../src/settings.js');
   assert.throws(() => S.setSetting('budgets.cursor.maxRunsPerDay', '0'), (err) =>
-    /^0 would refuse every Cursor task\.\n {2}No limit\? {2}nuncius config set budgets\.cursor\.maxRunsPerDay none\n {2}Not use Cursor at all\? {2}nuncius config set targets\.cursor\.enabled false$/.test(err.message));
+    /^0 would refuse every Cursor \(Grok Build\) task\.\n {2}No limit\? {2}nuncius config set budgets\.cursor\.maxRunsPerDay none\n {2}Not use Cursor \(Grok Build\) at all\? {2}nuncius config set targets\.cursor\.enabled false$/.test(err.message));
   assert.throws(() => S.setSetting('budgets.codex.max5HourPercent', '0'), /0% would let no Codex task start/);
   assert.throws(() => S.setSetting('budgets.projects.app.claude.maxTokensPerDay', '0'), (err) => /in project app/.test(err.message) && !/enabled false/.test(err.message));
   assert.throws(() => S.setSetting('tasks.timeoutSeconds', '0'), /expected seconds, 1 or more/);

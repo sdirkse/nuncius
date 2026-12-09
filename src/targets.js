@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { dataDir } from './config.js';
 import { spawn } from 'node:child_process';
@@ -13,8 +14,9 @@ export const TARGETS = {
   claude: { run: runClaude },
 };
 
-// How each tool is named to people.
-export const TOOL_NAMES = { codex: 'Codex', cursor: 'Cursor', claude: 'Claude' };
+// How each tool is named to people. Cursor is called Grok Build since 2026-11-30; the target is still
+// Cursor's own CLI (`cursor-agent`), so its id stays `cursor` and both names are shown.
+export const TOOL_NAMES = { codex: 'Codex', cursor: 'Cursor (Grok Build)', claude: 'Claude' };
 
 // Own keys only: names like "constructor" or "__proto__" must never pass as a target.
 export const isTarget = (name) => typeof name === 'string' && Object.hasOwn(TARGETS, name);
@@ -40,6 +42,31 @@ export function findBin(bin) {
   return null;
 }
 
+// Cursor is called Grok Build since 2026-11-30. `cursor-agent update --channel grok` replaces the CLI
+// behind `cursor-agent` / `agent` with Grok Build's own (`~/.grok/bin/agent-host`), whose options,
+// output, config and network hosts differ: nuncius has not been verified with it, so a Cursor task would
+// fail in confusing ways. Seen without running the CLI: where the binary really lives, or the switch
+// record both installers keep (grok-switch.json in Cursor's config folder, state "active").
+export function grokSwitched(bin, { env = process.env, home = os.homedir() } = {}) {
+  let real = bin;
+  try {
+    real = fs.realpathSync(bin);
+  } catch {
+    // judge the path as given
+  }
+  if (/^(agent-host|grok)(\b|$)/.test(path.basename(real)) || real.split(path.sep).includes('.grok')) return true;
+  const dirs = [env.CURSOR_CONFIG_DIR, env.XDG_CONFIG_HOME && path.join(env.XDG_CONFIG_HOME, 'cursor'), path.join(home, '.cursor')].filter(Boolean);
+  return dirs.some((dir) => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(dir, 'grok-switch.json'), 'utf8'))?.state === 'active';
+    } catch {
+      return false;
+    }
+  });
+}
+
+export const GROK_SWITCHED_REASON = "cursor-agent now runs Grok Build's own CLI (switched with `cursor-agent update --channel grok`), which nuncius does not support yet. To use Cursor tasks again, switch back with `cursor-agent update --channel cursor`.";
+
 // Which targets this user has: a CLI that is installed (on PATH, or at the configured path) and not
 // switched off with targets.<name>.enabled: false. Everything that offers targets goes through this,
 // so someone with only Codex never sees Cursor or Claude offered.
@@ -47,8 +74,9 @@ export function targetStatus(config) {
   return Object.keys(TARGETS).map((name) => {
     const enabled = config.targets?.[name]?.enabled !== false;
     const bin = findBin(targetBin(name, config));
-    const reason = !enabled ? `disabled in the config (targets.${name}.enabled)` : !bin ? `${targetBin(name, config)} not found on PATH` : null;
-    return { name, enabled, installed: !!bin, available: enabled && !!bin, bin, reason };
+    const switched = name === 'cursor' && enabled && bin && grokSwitched(bin);
+    const reason = !enabled ? `disabled in the config (targets.${name}.enabled)` : !bin ? `${targetBin(name, config)} not found on PATH` : switched ? GROK_SWITCHED_REASON : null;
+    return { name, enabled, installed: !!bin, available: enabled && !!bin && !switched, bin, reason };
   });
 }
 
@@ -56,7 +84,8 @@ export const availableTargets = (config) => targetStatus(config).filter((t) => t
 
 // Which of our targets the calling client itself is, from the MCP clientInfo name.
 export function callerTool(clientName = '') {
-  if (/cursor/i.test(clientName)) return 'cursor';
+  // Grok Build (Cursor's new name) may report its own name: the older Grok CLI says "grok-shell-<server>".
+  if (/cursor|grok/i.test(clientName)) return 'cursor';
   if (/codex/i.test(clientName)) return 'codex';
   if (/claude/i.test(clientName)) return 'claude';
   return null;

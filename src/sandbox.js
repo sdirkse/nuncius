@@ -115,9 +115,9 @@ export function buildProfile({ worktree, callerRepo, target, proxyPort, runtimeD
   // CLAUDE_CONFIG_DIR moves Claude Code's settings (incl. hooks and statusLine, which run unsandboxed
   // in the user's own sessions), so it is closed as well as the default location.
   const stateDirs = [
-    codexHome(), path.join(home, '.cursor'), path.join(home, '.claude'), path.join(home, '.claude.json'), path.join(home, '.config'),
+    codexHome(), path.join(home, '.cursor'), path.join(home, '.grok'), path.join(home, '.claude'), path.join(home, '.claude.json'), path.join(home, '.config'),
     // Moved config/data locations of the CLIs (as seen by the nuncius, outside the sandbox).
-    ...['CLAUDE_CONFIG_DIR', 'CURSOR_CONFIG_DIR', 'CURSOR_DATA_DIR'].map((k) => process.env[k]).filter(Boolean),
+    ...['CLAUDE_CONFIG_DIR', 'CURSOR_CONFIG_DIR', 'CURSOR_DATA_DIR', 'GROK_HOME'].map((k) => process.env[k]).filter(Boolean),
     ...(process.env.XDG_CONFIG_HOME ? [path.join(process.env.XDG_CONFIG_HOME, 'cursor')] : []),
     path.join(home, '.local', 'share', 'cursor-agent'), // the CLI's own install and worker data
   ];
@@ -143,6 +143,8 @@ export function buildProfile({ worktree, callerRepo, target, proxyPort, runtimeD
     // macOS keychain is deliberately NOT denied: it is encrypted and gated by securityd, not raw
     // file reads, and the target CLIs read it for their own login (Cursor, Claude).
     'Library/Cookies', 'Library/HTTPStorages',
+    // Grok Build's login and MCP OAuth tokens are plain files (its ~/.grok/bin may be on PATH, so readable).
+    '.grok/auth.json', '.grok/mcp_credentials.json',
     'Library/Application Support/Google/Chrome', 'Library/Application Support/Firefox',
     'Library/Application Support/BraveSoftware', 'Library/Application Support/Slack',
   ];

@@ -191,7 +191,7 @@ function wtGit(wt, args, opts) {
 // case-insensitive (macOS file systems usually are); odd names (control chars) always count.
 // Directories match with or without a trailing part, so `.claude` itself (e.g. a symlink) counts too.
 const SENSITIVE = [
-  /(^|\/)\.claude(\/|$)/, /(^|\/)CLAUDE(\.local)?\.md$/, /(^|\/)AGENTS\.md$/, /(^|\/)\.cursor(\/|$)/, /(^|\/)\.cursorrules$/, /(^|\/)\.codex(\/|$)/,
+  /(^|\/)\.claude(\/|$)/, /(^|\/)CLAUDE(\.local)?\.md$/, /(^|\/)AGENTS\.md$/, /(^|\/)\.cursor(\/|$)/, /(^|\/)\.cursorrules$/, /(^|\/)\.grok(\/|$)/, /(^|\/)\.codex(\/|$)/,
   /(^|\/)\.mcp\.json$/, /(^|\/)\.github\/workflows(\/|$)/, /(^|\/)\.gitlab-ci\.yml$/, /(^|\/)\.husky(\/|$)/, /(^|\/)\.githooks(\/|$)/,
   /(^|\/)\.gitattributes$/, /(^|\/)\.gitmodules$/, /(^|\/)package\.json$/, /(^|\/)\.npmrc$/, /(^|\/)\.vscode(\/|$)/, /(^|\/)\.envrc$/,
   /(^|\/)(GNU)?makefile$/, /(^|\/)\.pre-commit-config\.ya?ml$/,
